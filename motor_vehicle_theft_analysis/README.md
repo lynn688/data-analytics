@@ -27,7 +27,7 @@ Questions I want to answer along the way:
 - [x] Check size, shape, nulls and duplicates
 - [x] Clean `stolen_vehicles` (view)
 - [x] Clean `make_details` (view)
-- [] Look through `vehicle_desc` and `color` for typos
+- [ ] Look through `vehicle_desc` and `color` for typos
 - [ ] Decide what to do with odd model years
 - [ ] Analysis
 - [ ] Findings and recommendations
@@ -108,26 +108,48 @@ Plan:
 - Treat weekday patterns as reliable enough to look at, but not yearly seasonality (see limitations)
 
 ### Q1. What is stolen most often?
-TODO
+stationwagons are stolen the most with a count of 942 and a percentage of 20.8 of all the thefts
 
 ### Q2. Where do thefts happen?
-TODO
+auckland has the highest count of thefts(1633) but gisborne has the highest rate per  population of 100000 (335.9)
 
 ### Q3. When do thefts happen?
-TODO
+most thefts happened in 2022-03 (1050) which was 23.1% of the total thefts ,then 2022-02(761) which was 16.8%
 
 ### Q4. Which makes and model years show up most?
-TODO
-
----
+toyota shows up the most with 715 thefts which is 18.6% followed by nissan with 482thefts which is 12.6% then mazda with 429(11.2%)
+2005 had the most with 345 thefts which is 7.6% then 2006 with 330(7.3%),2007 with 250(5.5%)etc
 
 ## Limitations
 
-- Only about six months of data, so there is no full yearly cycle and I can't say anything about seasonality. The window also misses winter completely.
-- October and April are partial months, so monthly totals for those two are lower than they should be.
-- These are reported thefts only.
+**Time coverage**
+
+- Only about six months of data (7 Oct 2021 to 6 Apr 2022), so there is no full yearly cycle and I can't say anything about seasonality. The window also misses winter completely. Weekday patterns are fine to look at, but month to month changes only describe what happened in this period.
+- October and April are partial months, so monthly totals for those two are lower than they should be. I'll compare daily averages instead.
+
+**What the data leaves out**
+
+- These are reported thefts only. Unreported thefts are not in here.
 - No information on recoveries, vehicle value or time of day.
-- 15 records have almost nothing filled in apart from the date and location.
+
+**Comparing regions**
+
+- Rates are per 100,000 people, but what really matters is how many vehicles are in each region. I don't have registered vehicle numbers, so a region with lots of trailers or older cars per person could look worse than it is.
+- Small regions have small populations, so a few extra thefts moves their rate a lot. I'll show the count next to the rate and be careful about reading too much into small regions near the top.
+- If a region shows zero thefts, I can't tell whether that means no thefts or no reporting.
+
+**Data quality**
+
+- 15 records have almost nothing filled in apart from the date and location. They can only be used for the region and time questions, not for type, make, year or colour.
+- Some of the "makes" are not manufacturers (trailers, mopeds, caravans, homebuilt and so on). I flagged 8 of them, so the make ranking leaves those rows out and only covers vehicles with a real manufacturer. I'll report how many rows that excludes.
+- Merging make names (for example Toyota Lexus into Lexus) was my judgement call. I think they are the same make, but the data doesn't say so.
+- The duplicate rule can't tell a double entry from two real thefts that look identical. Near-empty rows with the same date and location also get merged because NULLs are treated as equal. Only 14 rows were removed, so the effect is small.
+- `vehicle_desc` is free text with typos and different spellings of the same thing, and I haven't standardised it yet, so I'm not grouping on it.
+- Odd model years (for example a 1940 trailer) are still in the data and haven't been corrected.
+
+**Setup**
+
+- The data came as a MySQL script and I ran it in SQLite, which doesn't enforce column types the same way. `location_id` ended up stored as text. I fixed that in `vehicles_cleaned` only, the raw table is unchanged.
 
 ---
 
@@ -136,13 +158,13 @@ TODO
 | File | What it does |
 |---|---|
 | `create_stolen_vehicles_db.sql` | Creates the tables and loads the data |
-| `data_cleaning.sql` | Exploration queries and the two cleaned views |
+| `cleaning.sql` | Exploration queries and the two cleaned views |
 
 ## Running it
 
 1. Open or create a SQLite database (I use a SQLite extension in VS Code).
 2. Run `create_stolen_vehicles_db.sql` once. Running it a second time will fail with a unique constraint error unless the tables are dropped first.
-3. Run `data_cleaning.sql`.
+3. Run `cleaning.sql`.
 4. Check the load:
    ```sql
    select count(*) from stolen_vehicles;
